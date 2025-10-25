@@ -1,4 +1,5 @@
-﻿Public Class FormPersona
+﻿Imports Persona.Utils
+Public Class FormPersona
     Inherits System.Web.UI.Page
     Public persona As New Persona()
     Protected dbHelper As New DataBaseHelper()
@@ -9,11 +10,23 @@
 
     Protected Sub btn_guardar(sender As Object, e As EventArgs)
 
+        If txtNombre.Text = "" Or txtApellido.Text = "" Or txtEdad.Text = "" Then
+            ShowSwalError(Me, "Debe completar todos los campos")
+            Return
+        End If
+
         persona.Nombre = txtNombre.Text
         persona.Apellido = txtApellido.Text
         persona.Edad = txtEdad.Text
 
+        If persona.Edad < 0 Then
+            lblMensaje.Text = "Edad no puede ser negativo"
+            lblMensaje.CssClass = "alert alert-danger"
+            Return
+        End If
+
         If dbHelper.create(persona) Then
+            ShowSwal(Me, "Persona creada")
             lblMensaje.Text = "Persona creada"
             txtNombre.Text = ""
             txtApellido.Text = ""
@@ -34,7 +47,7 @@
             e.Cancel = True
             gvPersonas.DataBind()
         Catch ex As Exception
-            lblMensaje.Text = "Error al eliminar la persona: " & ex.Message
+            ShowSwalError(Me, "Error al eliminar la persona: " & ex.Message)
         End Try
 
     End Sub
@@ -54,8 +67,7 @@
     End Sub
 
     Protected Sub gvPersonas_RowUpdating(sender As Object, e As GridViewUpdateEventArgs)
-
-
+        e.Cancel = True
         Dim id As Integer = Convert.ToInt32(gvPersonas.DataKeys(e.RowIndex).Value)
         Dim persona As Persona = New Persona With {
             .Nombre = e.NewValues("Nombre"),
@@ -63,25 +75,34 @@
             .Edad = e.NewValues("Edad"),
             .Id = id
         }
-        dbHelper.update(persona)
+        Dim mensaje = dbHelper.update(persona)
+        If mensaje.Contains("Error") Then
+            ShowSwalError(Me, mensaje)
+            Return
+        Else
+            ShowSwal(Me, mensaje)
+        End If
         gvPersonas.DataBind()
-        e.Cancel = True
         gvPersonas.EditIndex = -1
-
+        btnGuardar.Visible = True
     End Sub
 
     Protected Sub gvPersonas_SelectedIndexChanged(sender As Object, e As EventArgs)
 
         Dim row As GridViewRow = gvPersonas.SelectedRow()
-        Dim id As Integer = Convert.ToInt32(row.Cells(2).Text)
+        Dim idPersona As Integer
+        Integer.TryParse(gvPersonas.SelectedDataKey.Value?.ToString(), idPersona)
         Dim persona As Persona = New Persona()
 
         txtNombre.Text = row.Cells(3).Text
         txtApellido.Text = row.Cells(4).Text
         txtEdad.Text = row.Cells(5).Text
 
-        editando.Value = id
+        editando.Value = idPersona
 
+        btnActualizar.Visible = True
+        btnGuardar.Visible = False
+        btnCancelar.Visible = True
     End Sub
 
     Protected Sub btnActualizar_Click(sender As Object, e As EventArgs)
@@ -93,9 +114,34 @@
             .Edad = txtEdad.Text(),
             .Id = editando.Value()
         }
-        dbHelper.update(persona)
+
+        Dim mensaje = dbHelper.update(persona)
+
+        If mensaje.Contains("Error") Then
+            ShowSwalError(Me, mensaje)
+            lblMensaje.Text = mensaje
+            Return
+        Else
+            ShowSwal(Me, mensaje)
+        End If
+
         gvPersonas.DataBind()
         gvPersonas.EditIndex = -1
 
+        LimpiarCampos()
+    End Sub
+
+    Protected Sub LimpiarCampos()
+        'limpiar campos
+        btnActualizar.Visible = False
+        btnGuardar.Visible = True
+        btnCancelar.Visible = False
+        txtNombre.Text = ""
+        txtApellido.Text = ""
+        txtEdad.Text = ""
+    End Sub
+
+    Protected Sub btnCancelar_Click(sender As Object, e As EventArgs)
+        LimpiarCampos()
     End Sub
 End Class

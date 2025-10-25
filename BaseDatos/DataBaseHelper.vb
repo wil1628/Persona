@@ -4,6 +4,8 @@ Public Class DataBaseHelper
 
     Public ReadOnly ConectionString As String = ConfigurationManager.ConnectionStrings("II46ConnectionString").ConnectionString
 
+
+
     Public Function create(Persona As Persona) As Boolean
         Try
             Dim sql As String = "INSERT INTO Persona (Nombre, Apellido, Edad) VALUES (@Nombre, @Apellido, @Edad)"
@@ -23,7 +25,6 @@ Public Class DataBaseHelper
         Catch ex As Exception
             Return False
         End Try
-
         Return True
     End Function
 
@@ -41,13 +42,14 @@ Public Class DataBaseHelper
                 End Using
             End Using
         Catch ex As Exception
+            Return "Error - Delete Persona: " + ex.Message
         End Try
         Return "Persona eliminada"
     End Function
 
     Public Function update(ByRef Persona As Persona) As String
         Try
-            Dim sql As String = "UPDATE Persona SET Nombre = @Nombre, Apellido = @Apellido, Edad = @Edad WHERE ID = @Id"
+            Dim sql As String = "UPDATE Persona SET Nombre = @Nombre, Apellidos = @Apellido, Edad = @Edad WHERE ID = @Id"
             Dim Parametros As New List(Of SqlParameter) From {
                 New SqlParameter("@Id", Persona.ID),
                 New SqlParameter("@Nombre", Persona.Nombre),
@@ -62,6 +64,7 @@ Public Class DataBaseHelper
                 End Using
             End Using
         Catch ex As Exception
+            Return "Error - Update Persona : " + ex.Message
         End Try
         Return "Persona actualizada"
     End Function
